@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#123b68">
+<meta name="description" content="OrçaFácil - orçamentos elétricos profissionais">
+<link rel="manifest" href="manifest.webmanifest">
+<title>OrçaFácil</title>
+<style>
+:root{--blue:#123b68;--blue2:#1d65a6;--bg:#f3f6fa;--ink:#172536;--muted:#64748b;--line:#dce4ed;--green:#13834a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink)}
+header{background:linear-gradient(135deg,#123b68,#1d65a6);color:white;padding:22px 18px 26px;border-radius:0 0 22px 22px}
+.brand{display:flex;align-items:center;gap:10px}.bolt{font-size:27px;color:#ffd43b}.brand h1{font-size:23px;margin:0}.tag{font-size:12px;color:#d9e8f7;margin-top:3px}
+main{max-width:760px;margin:auto;padding:16px 14px 42px}.tabs{display:flex;gap:8px;overflow:auto;margin:-4px 0 16px}
+.tab{border:1px solid var(--line);background:white;border-radius:999px;padding:10px 14px;font-weight:650;white-space:nowrap;color:var(--blue)}
+.tab.active{background:var(--blue);color:white;border-color:var(--blue)}
+.card{background:white;border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px;box-shadow:0 3px 12px #17324d0a}
+h2{font-size:18px;margin:0 0 13px}h3{font-size:15px;margin:0 0 10px}
+label{display:block;font-size:12px;font-weight:700;color:#526174;margin:10px 0 5px}
+input,textarea,select{width:100%;border:1px solid #cbd5e1;border-radius:10px;padding:12px;font:inherit;background:white;color:var(--ink)}
+textarea{min-height:70px;resize:vertical}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.full{grid-column:1/-1}
+button{border:0;border-radius:11px;padding:12px 15px;font:inherit;font-weight:700;cursor:pointer}
+.primary{background:var(--blue);color:white}.secondary{background:#e8f0f8;color:var(--blue)}.danger{background:#fff0f0;color:#a32d2d}.small{padding:8px 10px;font-size:12px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.muted{color:var(--muted);font-size:12px}.row{display:flex;justify-content:space-between;gap:12px;align-items:center}
+.item{border-top:1px solid var(--line);padding:12px 0}.item:first-child{border-top:0}
+.total{font-size:24px;font-weight:800;color:var(--blue)}.empty{padding:22px;text-align:center;color:var(--muted)}
+.hidden{display:none!important}.pill{background:#eaf5ef;color:var(--green);font-size:11px;padding:5px 8px;border-radius:20px;font-weight:700}
+footer{text-align:center;color:#8492a4;font-size:11px;padding:10px}
+@media(max-width:430px){.grid{grid-template-columns:1fr}.full{grid-column:auto}}
+@media print{header,.tabs,.no-print,footer{display:none!important}body{background:white}main{padding:0;max-width:none}.card{box-shadow:none;border:0;padding:0}.print-only{display:block!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand"><span class="bolt">ϟ</span><div><h1>OrçaFácil</h1><div class="tag">Orçamentos elétricos profissionais</div></div></div>
+</header>
+<main>
+ <nav class="tabs no-print">
+  <button class="tab active" data-tab="novo">Novo orçamento</button>
+  <button class="tab" data-tab="salvos">Orçamentos salvos</button>
+  <button class="tab" data-tab="config">Minha empresa</button>
+ </nav>
+
+ <section id="novo">
+  <div class="card">
+   <div class="row"><h2>Novo orçamento</h2><span class="pill" id="quoteNo">Nº 0001</span></div>
+   <div class="grid">
+    <div class="full"><label>Nome do cliente</label><input id="client" placeholder="Ex.: João da Silva"></div>
+    <div class="full"><label>Telefone / WhatsApp</label><input id="phone" placeholder="(51) 99999-9999" inputmode="tel"></div>
+    <div class="full"><label>Endereço da obra</label><input id="address" placeholder="Rua, número, bairro e cidade"></div>
+    <div><label>Validade (dias)</label><input id="validity" type="number" min="1" value="10"></div>
+    <div><label>Prazo de execução</label><input id="deadline" placeholder="Ex.: 2 dias"></div>
+   </div>
+  </div>
+
+  <div class="card">
+   <h2>Adicionar item</h2>
+   <label>Descrição do serviço ou material</label><input id="desc" placeholder="Ex.: Instalação de tomada">
+   <div class="grid">
+    <div><label>Quantidade</label><input id="qty" type="number" min="0.01" step="0.01" value="1"></div>
+    <div><label>Valor unitário (R$)</label><input id="price" type="number" min="0" step="0.01" placeholder="0,00"></div>
+   </div>
+   <div class="actions"><button class="primary" id="addItem">+ Adicionar ao orçamento</button></div>
+   <div id="items"><div class="empty">Nenhum item adicionado ainda.</div></div>
+  </div>
+
+  <div class="card">
+   <h2>Resumo</h2>
+   <div class="grid">
+    <div><label>Desconto (R$)</label><input id="discount" type="number" min="0" step="0.01" value="0"></div>
+    <div><label>Forma de pagamento</label><select id="payment"><option>Pix</option><option>Dinheiro</option><option>Cartão</option><option>Transferência</option><option>A combinar</option></select></div>
+   </div>
+   <div class="row" style="margin-top:15px"><span class="muted">Subtotal</span><strong id="subtotal">R$ 0,00</strong></div>
+   <div class="row" style="margin-top:8px"><span class="muted">Desconto</span><strong id="discountView">R$ 0,00</strong></div>
+   <div class="row" style="margin-top:12px"><span><b>Total</b></span><span class="total" id="total">R$ 0,00</span></div>
+   <label>Observações</label><textarea id="notes" placeholder="Ex.: Materiais inclusos conforme descrição."></textarea>
+   <div class="actions no-print">
+    <button class="primary" id="save">Salvar orçamento</button>
+    <button class="secondary" id="pdf">Gerar / imprimir PDF</button>
+    <button class="secondary" id="share">Compartilhar</button>
+    <button class="danger" id="clear">Limpar</button>
+   </div>
+   <p class="muted">Para salvar em PDF, escolha “Salvar como PDF” na opção de impressão do celular ou computador.</p>
+  </div>
+ </section>
+
+ <section id="salvos" class="hidden">
+  <div class="card"><h2>Orçamentos salvos</h2><div id="savedList"><div class="empty">Seus orçamentos salvos aparecerão aqui.</div></div></div>
+ </section>
+
+ <section id="config" class="hidden">
+  <div class="card">
+   <h2>Minha empresa</h2>
+   <p class="muted">Esses dados aparecem no orçamento que você compartilhar ou imprimir.</p>
+   <label>Nome da empresa / profissional</label><input id="company" placeholder="Ex.: PD Eletricidade">
+   <label>Telefone / WhatsApp</label><input id="companyPhone" placeholder="(51) 99999-9999">
+   <label>CNPJ / CPF (opcional)</label><input id="document" placeholder="Documento">
+   <label>Endereço (opcional)</label><input id="companyAddress" placeholder="Cidade / Estado">
+   <div class="actions"><button class="primary" id="saveConfig">Salvar meus dados</button></div>
+  </div>
+  <div class="card"><h3>Sobre o OrçaFácil</h3><p class="muted">Versão inicial gratuita. Os dados ficam salvos neste aparelho e navegador. Faça cópias dos orçamentos importantes.</p></div>
+ </section>
+</main>
+<footer>OrçaFácil • Versão inicial 1.0</footer>
+<script>
+const $=id=>document.getElementById(id);
+const money=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
+let items=[], quoteCounter=Number(localStorage.getItem('of_counter')||1), currentId=null;
+let saved=JSON.parse(localStorage.getItem('of_quotes')||'[]');
+let cfg=JSON.parse(localStorage.getItem('of_config')||'{}');
+function nextNo(){return String(quoteCounter).padStart(4,'0')}
+function setNo(){ $('quoteNo').textContent='Nº '+(currentId||nextNo()) }
+function subtotal(){return items.reduce((s,x)=>s+x.qty*x.price,0)}
+function total(){return Math.max(0,subtotal()-Number($('discount').value||0))}
+function renderItems(){
+ const box=$('items');
+ if(!items.length){box.innerHTML='<div class="empty">Nenhum item adicionado ainda.</div>'}
+ else box.innerHTML=items.map((x,i)=>`<div class="item row"><div><b>${esc(x.desc)}</b><div class="muted">${x.qty} × ${money(x.price)}</div></div><div style="text-align:right"><b>${money(x.qty*x.price)}</b><br><button class="danger small no-print" onclick="removeItem(${i})">Remover</button></div></div>`).join('');
+ $('subtotal').textContent=money(subtotal());$('discountView').textContent=money($('discount').value);$('total').textContent=money(total());
+}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+window.removeItem=i=>{items.splice(i,1);renderItems()};
+$('addItem').onclick=()=>{let desc=$('desc').value.trim(),qty=Number($('qty').value),price=Number($('price').value);if(!desc||qty<=0||price<0||$('price').value===''){alert('Preencha a descrição, quantidade e valor unitário.');return}items.push({desc,qty,price});$('desc').value='';$('qty').value=1;$('price').value='';renderItems()};
+$('discount').oninput=renderItems;
+function collect(){return {id:currentId||nextNo(),date:new Date().toLocaleDateString('pt-BR'),client:$('client').value,phone:$('phone').value,address:$('address').value,validity:$('validity').value,deadline:$('deadline').value,items:[...items],discount:Number($('discount').value||0),payment:$('payment').value,notes:$('notes').value,subtotal:subtotal(),total:total()}}
+function fill(q){currentId=q.id;['client','phone','address','validity','deadline','discount','payment','notes'].forEach(k=>$(k).value=q[k]??'');items=[...q.items];setNo();renderItems();showTab('novo')}
+$('save').onclick=()=>{if(!$('client').value.trim()){alert('Informe o nome do cliente.');return}if(!items.length){alert('Adicione pelo menos um item.');return}let q=collect();let idx=saved.findIndex(x=>x.id===q.id);if(idx>=0)saved[idx]=q;else{saved.unshift(q);quoteCounter++;localStorage.setItem('of_counter',quoteCounter)}currentId=q.id;localStorage.setItem('of_quotes',JSON.stringify(saved));localStorage.setItem('of_counter',quoteCounter);setNo();renderSaved();alert('Orçamento salvo neste aparelho!')};
+function companyData(){return cfg}
+function printQuote(q){
+ const c=companyData();const rows=q.items.map(x=>`<tr><td>${esc(x.desc)}</td><td>${x.qty}</td><td>${money(x.price)}</td><td>${money(x.qty*x.price)}</td></tr>`).join('');
+ const w=window.open('','_blank');if(!w){alert('Permita janelas pop-up para gerar o PDF.');return}
+ w.document.write(`<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Orçamento ${q.id}</title><style>body{font:14px Arial;color:#182638;margin:38px}h1{color:#123b68;margin-bottom:4px}.muted{color:#667085;font-size:12px}.top{display:flex;justify-content:space-between;border-bottom:2px solid #123b68;padding-bottom:18px}table{width:100%;border-collapse:collapse;margin-top:28px}th,td{padding:11px;border-bottom:1px solid #ddd;text-align:left}th{background:#eef3f8}.right{text-align:right}.total{font-size:23px;color:#123b68;font-weight:bold;margin-top:12px}.box{margin-top:28px;line-height:1.6}.foot{margin-top:55px;border-top:1px solid #ddd;padding-top:14px;font-size:12px;color:#667085}@media print{button{display:none}}</style><body><div class="top"><div><h1>OrçaFácil</h1><b>${esc(c.company||'Orçamento de serviços elétricos')}</b><div class="muted">${esc(c.companyPhone||'')} ${c.document?' • '+esc(c.document):''}<br>${esc(c.companyAddress||'')}</div></div><div class="right"><b>ORÇAMENTO Nº ${esc(q.id)}</b><div class="muted">Data: ${q.date}</div></div></div><div class="box"><b>Cliente:</b> ${esc(q.client)}<br><b>Telefone:</b> ${esc(q.phone||'—')}<br><b>Endereço da obra:</b> ${esc(q.address||'—')}<br><b>Validade:</b> ${esc(q.validity||'10')} dias • <b>Prazo:</b> ${esc(q.deadline||'A combinar')}</div><table><thead><tr><th>Descrição</th><th>Qtd.</th><th>Valor unit.</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table><div class="right"><div>Subtotal: ${money(q.subtotal)}</div><div>Desconto: ${money(q.discount)}</div><div class="total">TOTAL: ${money(q.total)}</div></div><div class="box"><b>Forma de pagamento:</b> ${esc(q.payment||'A combinar')}<br><b>Observações:</b><br>${esc(q.notes||'—').replace(/\\n/g,'<br>')}</div><div class="foot">Obrigado pela preferência!<br>Orçamento sujeito à validade informada.</div><script>window.onload=()=>window.print()<\/script></body></html>`);
+ w.document.close();
+}
+$('pdf').onclick=()=>{if(!items.length){alert('Adicione itens antes de gerar o orçamento.');return}printQuote(collect())};
+$('share').onclick=async()=>{if(!items.length){alert('Adicione itens antes de compartilhar.');return}let q=collect();let msg=`ORÇAMENTO ${q.id} - ${cfg.company||'Serviços elétricos'}\\nCliente: ${q.client}\\n\\n${q.items.map(x=>`${x.desc}: ${x.qty} x ${money(x.price)} = ${money(x.qty*x.price)}`).join('\\n')}\\n\\nTotal: ${money(q.total)}\\nPagamento: ${q.payment}\\nValidade: ${q.validity} dias`;if(navigator.share){try{await navigator.share({title:'Orçamento '+q.id,text:msg})}catch(e){}}else{window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank')}};
+$('clear').onclick=()=>{if(confirm('Limpar o orçamento atual?')){currentId=null;items=[];['client','phone','address','deadline','notes'].forEach(k=>$(k).value='');$('validity').value=10;$('discount').value=0;$('qty').value=1;setNo();renderItems()}};
+function renderSaved(){let box=$('savedList');if(!saved.length){box.innerHTML='<div class="empty">Seus orçamentos salvos aparecerão aqui.</div>';return}box.innerHTML=saved.map(q=>`<div class="item"><div class="row"><div><b>${esc(q.client)}</b><div class="muted">Nº ${q.id} • ${q.date}</div></div><b>${money(q.total)}</b></div><div class="actions"><button class="secondary small" onclick="loadQuote('${q.id}')">Abrir</button><button class="secondary small" onclick="pdfSaved('${q.id}')">PDF</button><button class="danger small" onclick="deleteQuote('${q.id}')">Excluir</button></div></div>`).join('')}
+window.loadQuote=id=>{let q=saved.find(x=>x.id===id);if(q)fill(q)};
+window.pdfSaved=id=>{let q=saved.find(x=>x.id===id);if(q)printQuote(q)};
+window.deleteQuote=id=>{if(confirm('Excluir este orçamento salvo?')){saved=saved.filter(x=>x.id!==id);localStorage.setItem('of_quotes',JSON.stringify(saved));renderSaved()}};
+function showTab(tab){document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.id!==tab));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab))}
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
+function loadConfig(){['company','companyPhone','document','companyAddress'].forEach(k=>$(k).value=cfg[k]||'')}
+$('saveConfig').onclick=()=>{cfg={company:$('company').value,companyPhone:$('companyPhone').value,document:$('document').value,companyAddress:$('companyAddress').value};localStorage.setItem('of_config',JSON.stringify(cfg));alert('Dados da empresa salvos!')};
+setNo();renderItems();renderSaved();loadConfig();
+if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body></html>

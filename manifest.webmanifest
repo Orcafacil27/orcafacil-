@@ -1,0 +1,9 @@
+{
+  "name": "OrçaFácil - Orçamentos Elétricos",
+  "short_name": "OrçaFácil",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f3f6fa",
+  "theme_color": "#123b68",
+  "description": "Crie e compartilhe orçamentos de serviços elétricos."
+}

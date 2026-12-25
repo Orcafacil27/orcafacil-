@@ -1,0 +1,17 @@
+# OrçaFácil – versão inicial
+
+## O que já funciona
+- Cadastro de cliente e dados da obra
+- Inclusão de serviços e materiais com quantidade e valor unitário
+- Cálculo de subtotal, desconto e total
+- Salvamento local dos orçamentos
+- Impressão / salvar em PDF
+- Compartilhamento de resumo pelo menu de compartilhamento ou WhatsApp
+- Cadastro dos dados da empresa
+- Estrutura PWA para instalação em iPhone e Android
+
+## Como testar
+Abra `index.html` no navegador para testar a interface. Para instalar como aplicativo (PWA), publique os arquivos em um endereço HTTPS, por exemplo usando GitHub Pages. No iPhone, abra o endereço no Safari > Compartilhar > Adicionar à Tela de Início. No Android, abra no Chrome e use Instalar aplicativo / Adicionar à tela inicial.
+
+## Importante
+Esta é uma primeira versão de demonstração. Os dados ficam armazenados no navegador e aparelho em que foram criados; não há sincronização entre dispositivos, login, pagamentos ou publicação nas lojas. Antes de vender comercialmente, será necessário testar em aparelhos reais, adicionar política de privacidade, backups/sincronização e revisar identidade visual e marca.
