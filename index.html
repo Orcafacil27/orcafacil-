@@ -102,7 +102,7 @@ footer{text-align:center;color:#8492a4;font-size:11px;padding:10px}
   <div class="card"><h3>Sobre o OrçaFácil</h3><p class="muted">Versão inicial gratuita. Os dados ficam salvos neste aparelho e navegador. Faça cópias dos orçamentos importantes.</p></div>
  </section>
 </main>
-<footer>OrçaFácil • Versão inicial 1.0</footer>
+<footer>OrçaFácil • Versão 1.1</footer>
 <script>
 const $=id=>document.getElementById(id);
 const money=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -136,8 +136,9 @@ function printQuote(q){
 $('pdf').onclick=()=>{if(!items.length){alert('Adicione itens antes de gerar o orçamento.');return}printQuote(collect())};
 $('share').onclick=async()=>{if(!items.length){alert('Adicione itens antes de compartilhar.');return}let q=collect();let msg=`ORÇAMENTO ${q.id} - ${cfg.company||'Serviços elétricos'}\\nCliente: ${q.client}\\n\\n${q.items.map(x=>`${x.desc}: ${x.qty} x ${money(x.price)} = ${money(x.qty*x.price)}`).join('\\n')}\\n\\nTotal: ${money(q.total)}\\nPagamento: ${q.payment}\\nValidade: ${q.validity} dias`;if(navigator.share){try{await navigator.share({title:'Orçamento '+q.id,text:msg})}catch(e){}}else{window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank')}};
 $('clear').onclick=()=>{if(confirm('Limpar o orçamento atual?')){currentId=null;items=[];['client','phone','address','deadline','notes'].forEach(k=>$(k).value='');$('validity').value=10;$('discount').value=0;$('qty').value=1;setNo();renderItems()}};
-function renderSaved(){let box=$('savedList');if(!saved.length){box.innerHTML='<div class="empty">Seus orçamentos salvos aparecerão aqui.</div>';return}box.innerHTML=saved.map(q=>`<div class="item"><div class="row"><div><b>${esc(q.client)}</b><div class="muted">Nº ${q.id} • ${q.date}</div></div><b>${money(q.total)}</b></div><div class="actions"><button class="secondary small" onclick="loadQuote('${q.id}')">Abrir</button><button class="secondary small" onclick="pdfSaved('${q.id}')">PDF</button><button class="danger small" onclick="deleteQuote('${q.id}')">Excluir</button></div></div>`).join('')}
+function renderSaved(){let box=$('savedList');if(!saved.length){box.innerHTML='<div class="empty">Seus orçamentos salvos aparecerão aqui.</div>';return}box.innerHTML=saved.map(q=>`<div class="item"><div class="row"><div><b>${esc(q.client)}</b><div class="muted">Nº ${q.id} • ${q.date}</div></div><b>${money(q.total)}</b></div><div class="actions"><button class="secondary small" onclick="loadQuote('${q.id}')">Editar</button><button class="secondary small" onclick="duplicateQuote('${q.id}')">Duplicar</button><button class="secondary small" onclick="pdfSaved('${q.id}')">Abrir PDF</button><button class="danger small" onclick="deleteQuote('${q.id}')">Excluir</button></div></div>`).join('')}
 window.loadQuote=id=>{let q=saved.find(x=>x.id===id);if(q)fill(q)};
+window.duplicateQuote=id=>{let q=saved.find(x=>x.id===id);if(!q)return;let copy={...q,id:nextNo(),date:new Date().toLocaleDateString('pt-BR'),items:q.items.map(x=>({...x}))};fill(copy);alert('Cópia criada. Faça as alterações e toque em Salvar orçamento para guardar como um novo orçamento.')};
 window.pdfSaved=id=>{let q=saved.find(x=>x.id===id);if(q)printQuote(q)};
 window.deleteQuote=id=>{if(confirm('Excluir este orçamento salvo?')){saved=saved.filter(x=>x.id!==id);localStorage.setItem('of_quotes',JSON.stringify(saved));renderSaved()}};
 function showTab(tab){document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.id!==tab));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab))}
