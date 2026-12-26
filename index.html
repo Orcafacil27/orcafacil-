@@ -7,6 +7,7 @@
 <meta name="description" content="OrçaFácil - orçamentos elétricos profissionais">
 <link rel="manifest" href="manifest.webmanifest">
 <title>OrçaFácil</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{--blue:#123b68;--blue2:#1d65a6;--bg:#f3f6fa;--ink:#172536;--muted:#64748b;--line:#dce4ed;--green:#13834a}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--ink)}
@@ -30,13 +31,43 @@ button{border:0;border-radius:11px;padding:12px 15px;font:inherit;font-weight:70
 footer{text-align:center;color:#8492a4;font-size:11px;padding:10px}
 @media(max-width:430px){.grid{grid-template-columns:1fr}.full{grid-column:auto}}
 @media print{header,.tabs,.no-print,footer{display:none!important}body{background:white}main{padding:0;max-width:none}.card{box-shadow:none;border:0;padding:0}.print-only{display:block!important}}
+
+/* Acesso e conta */
+body:not(.authed) header,body:not(.authed) main{display:none!important}
+#authScreen{display:none;min-height:100vh;padding:24px 16px;background:var(--bg);align-items:center;justify-content:center}
+body:not(.authed) #authScreen{display:flex}
+.auth-card{width:100%;max-width:430px;background:white;border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:0 8px 30px #17324d12}
+.auth-card h2{color:var(--blue);margin-bottom:6px}.auth-card p{color:var(--muted);font-size:13px;line-height:1.5}
+.auth-card button{width:100%;margin-top:12px}.auth-note{font-size:12px;color:var(--muted);margin-top:14px;line-height:1.5}
+#accountBar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;background:#eaf1f8;padding:10px 14px;border-radius:12px;margin:0 0 14px;font-size:12px}
+#accountBar button{padding:7px 10px;font-size:12px}
+#trialNotice{font-size:12px;color:#76520a;background:#fff6dc;border:1px solid #f1dfaa;border-radius:10px;padding:9px 11px;margin:0 0 12px}
+#accessLock{display:none;position:fixed;inset:0;z-index:9999;background:#f3f6fa;align-items:center;justify-content:center;padding:20px}
+#accessLock.show{display:flex}.lock-card{max-width:430px;background:white;border:1px solid var(--line);border-radius:18px;padding:24px;text-align:center}
 </style>
 </head>
 <body>
+
+<div id="authScreen">
+ <div class="auth-card">
+  <div class="brand" style="margin-bottom:18px"><span class="bolt">ϟ</span><div><h1 style="color:#123b68;margin:0;font-size:23px">OrçaFácil</h1><div class="tag" style="color:#64748b">Orçamentos elétricos profissionais</div></div></div>
+  <h2 id="authTitle">Entrar na sua conta</h2>
+  <p id="authDescription">Acesse seus orçamentos e clientes de qualquer aparelho.</p>
+  <label>E-mail</label><input id="authEmail" type="email" autocomplete="email" placeholder="seu@email.com">
+  <label>Senha</label><input id="authPassword" type="password" autocomplete="current-password" placeholder="Mínimo de 6 caracteres">
+  <button class="primary" id="authSubmit">Entrar</button>
+  <button class="secondary" id="authToggle">Criar minha conta</button>
+  <p class="auth-note" id="authMessage">Ao criar a conta, começa o período de teste grátis de 7 dias.</p>
+ </div>
+</div>
+<div id="accessLock"><div class="lock-card"><h2>Seu período de teste terminou</h2><p>O acesso ao OrçaFácil está pausado. A assinatura mensal será disponibilizada na próxima etapa.</p><button class="secondary" id="lockSignOut">Sair da conta</button></div></div>
+
 <header>
  <div class="brand"><span class="bolt">ϟ</span><div><h1>OrçaFácil</h1><div class="tag">Orçamentos elétricos profissionais</div></div></div>
 </header>
 <main>
+ <div id="accountBar"><span id="accountEmail">Conta conectada</span><span id="trialStatus">Teste grátis</span><button class="secondary" id="signOut">Sair</button></div>
+ <div id="trialNotice">Seus dados serão sincronizados com segurança na nuvem.</div>
  <nav class="tabs no-print">
   <button class="tab active" data-tab="novo">Novo orçamento</button>
   <button class="tab" data-tab="painel">Painel financeiro</button>
@@ -48,7 +79,7 @@ footer{text-align:center;color:#8492a4;font-size:11px;padding:10px}
  <section id="painel" class="hidden">
   <div class="card">
    <div class="row"><h2>Painel financeiro</h2><button class="secondary small" id="refreshDashboard">Atualizar</button></div>
-   <p class="muted">Resumo calculado com base nos orçamentos salvos neste aparelho.</p>
+   <p class="muted">Resumo calculado com base nos seus orçamentos sincronizados na nuvem.</p>
    <div class="metrics">
     <div class="metric"><div class="k">ORÇAMENTOS EMITIDOS</div><div class="v" id="dashCount">0</div><div class="sub" id="dashCountSub">Todos os status</div></div>
     <div class="metric"><div class="k">APROVADOS</div><div class="v" id="dashApprovedCount">0</div><div class="sub">Orçamentos aprovados</div></div>
@@ -123,7 +154,7 @@ footer{text-align:center;color:#8492a4;font-size:11px;padding:10px}
  <section id="clientes" class="hidden">
   <div class="card">
    <h2>Cadastro de clientes</h2>
-   <p class="muted">Cadastre seus clientes para reutilizar os dados nos próximos orçamentos. As informações ficam salvas neste aparelho.</p>
+   <p class="muted">Cadastre seus clientes para reutilizar os dados nos próximos orçamentos. As informações ficam sincronizadas na sua conta.</p>
    <label>Nome do cliente</label><input id="newClientName" placeholder="Nome completo">
    <label>Telefone / WhatsApp</label><input id="newClientPhone" placeholder="(51) 99999-9999" inputmode="tel">
    <label>Endereço da obra / cliente</label><input id="newClientAddress" placeholder="Rua, número, bairro e cidade">
@@ -143,7 +174,7 @@ footer{text-align:center;color:#8492a4;font-size:11px;padding:10px}
    <label>Endereço (opcional)</label><input id="companyAddress" placeholder="Cidade / Estado">
    <div class="actions"><button class="primary" id="saveConfig">Salvar meus dados</button></div>
   </div>
-  <div class="card"><h3>Sobre o OrçaFácil</h3><p class="muted">Versão inicial gratuita. Os dados ficam salvos neste aparelho e navegador. Faça cópias dos orçamentos importantes.</p></div>
+  <div class="card"><h3>Sobre o OrçaFácil</h3><p class="muted">OrçaFácil • Versão 1.5 de teste</p></div>
  </section>
 </main>
 <footer>OrçaFácil • Versão 1.4</footer>
@@ -226,4 +257,119 @@ $('saveConfig').onclick=()=>{cfg={company:$('company').value,companyPhone:$('com
 setNo();renderItems();renderSaved();renderClients();renderDashboard();loadConfig();
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
-</body></html>
+
+<script>
+// Integração OrçaFácil + Supabase. A chave publishable é própria para uso no navegador;
+// a proteção dos dados é feita pelas políticas RLS do projeto.
+const OF_SUPABASE_URL = 'https://ptvujbqzrrnwxbscyumx.supabase.co';
+const OF_SUPABASE_KEY = 'sb_publishable_PG7F-41Xny0s6HR_SyP1Cw_5HciD9TF';
+const ofSupabase = window.supabase.createClient(OF_SUPABASE_URL, OF_SUPABASE_KEY);
+let ofUser = null, ofSyncPaused = false, ofSyncTimer = null, ofSignupMode = false, ofTrialExpired = false;
+const of$ = id => document.getElementById(id);
+function ofAuthMessage(message, isError=false){const el=of$('authMessage');el.textContent=message;el.style.color=isError?'#a32d2d':'#64748b'}
+function ofLocal(key, fallback){try{return JSON.parse(localStorage.getItem(key)||JSON.stringify(fallback))}catch(e){return fallback}}
+function ofLocalDate(q){return q.dateISO || (q.date ? (()=>{const m=String(q.date).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);return m?`${m[3]}-${m[2]}-${m[1]}`:null})() : null)}
+function ofTrialText(access){
+ const end=access?.trial_ends_at ? new Date(access.trial_ends_at) : null;
+ if(access?.subscription_status==='active'){of$('trialStatus').textContent='Assinatura ativa';of$('trialNotice').textContent='Sua conta está ativa e os dados estão sincronizados na nuvem.';return}
+ if(!end){of$('trialStatus').textContent='Teste grátis';of$('trialNotice').textContent='Período de teste grátis de 7 dias.';return}
+ const days=Math.max(0,Math.ceil((end.getTime()-Date.now())/86400000));
+ of$('trialStatus').textContent=days+' dia(s) de teste';
+ of$('trialNotice').textContent=days>0?`Você está no teste grátis. Restam ${days} dia(s).`:'Seu período de teste terminou.';
+ if(days<=0 && access?.subscription_status!=='active'){ofTrialExpired=true;of$('accessLock').classList.add('show')}
+}
+async function ofReadAccess(){
+ const {data,error}=await ofSupabase.from('user_access').select('trial_started_at,trial_ends_at,subscription_status,plan').eq('user_id',ofUser.id).maybeSingle();
+ if(error) throw error;
+ if(!data) throw new Error('Não foi encontrado o registro de acesso desta conta. Verifique se o gatilho de cadastro foi criado no Supabase.');
+ ofTrialText(data);
+}
+async function ofPushQuotes(){
+ const local=ofLocal('of_quotes',[]).map(q=>({user_id:ofUser.id,legacy_id:String(q.id),quote_number:String(q.id),client:q.client||'',phone:q.phone||'',address:q.address||'',validity:String(q.validity??''),deadline:q.deadline||'',items:Array.isArray(q.items)?q.items:[],discount:Number(q.discount||0),payment:q.payment||'',notes:q.notes||'',subtotal:Number(q.subtotal||0),total:Number(q.total||0),status:q.status||'Pendente',date_display:q.date||'',date_iso:ofLocalDate(q)}));
+ if(local.length){const {error}=await ofSupabase.from('quotes').upsert(local,{onConflict:'user_id,legacy_id'});if(error)throw error}
+ const keep=local.map(q=>q.legacy_id);
+ const {data:existing,error:readError}=await ofSupabase.from('quotes').select('id,legacy_id').eq('user_id',ofUser.id);
+ if(readError)throw readError;
+ const stale=(existing||[]).filter(x=>!keep.includes(x.legacy_id)).map(x=>x.id);
+ if(stale.length){const {error}=await ofSupabase.from('quotes').delete().eq('user_id',ofUser.id).in('id',stale);if(error)throw error}
+}
+async function ofPushClients(){
+ const local=ofLocal('of_clients',[]).map(c=>({user_id:ofUser.id,legacy_id:String(c.id),name:c.name||'',phone:c.phone||'',address:c.address||''}));
+ if(local.length){const {error}=await ofSupabase.from('clients').upsert(local,{onConflict:'user_id,legacy_id'});if(error)throw error}
+ const keep=local.map(c=>c.legacy_id);
+ const {data:existing,error:readError}=await ofSupabase.from('clients').select('id,legacy_id').eq('user_id',ofUser.id);
+ if(readError)throw readError;
+ const stale=(existing||[]).filter(x=>!keep.includes(x.legacy_id)).map(x=>x.id);
+ if(stale.length){const {error}=await ofSupabase.from('clients').delete().eq('user_id',ofUser.id).in('id',stale);if(error)throw error}
+}
+async function ofPushConfig(){
+ const c=ofLocal('of_config',{});
+ const {error}=await ofSupabase.from('company_settings').upsert({user_id:ofUser.id,company:c.company||'',company_phone:c.companyPhone||'',document:c.document||'',company_address:c.companyAddress||'',updated_at:new Date().toISOString()},{onConflict:'user_id'});
+ if(error)throw error;
+}
+async function ofSyncAll(){if(!ofUser||ofSyncPaused||ofTrialExpired)return;try{await ofPushQuotes();await ofPushClients();await ofPushConfig();ofAuthMessage('Dados sincronizados com a nuvem.')}catch(e){console.error('Falha ao sincronizar OrçaFácil:',e);ofAuthMessage('Não foi possível sincronizar: '+(e.message||'verifique sua conexão'),true)}}
+function ofScheduleSync(){if(!ofUser||ofSyncPaused||ofTrialExpired)return;clearTimeout(ofSyncTimer);ofSyncTimer=setTimeout(ofSyncAll,900)}
+const ofOriginalSetItem=Storage.prototype.setItem;
+Storage.prototype.setItem=function(key,value){ofOriginalSetItem.call(this,key,value);if(['of_quotes','of_clients','of_config'].includes(key))ofScheduleSync()};
+async function ofImportLocalIfAsked(){
+ const localQuotes=ofLocal('of_quotes',[]),localClients=ofLocal('of_clients',[]),localCfg=ofLocal('of_config',{});
+ if(!localQuotes.length&&!localClients.length&&!Object.keys(localCfg).length)return;
+ const {count:quoteCount,error:qErr}=await ofSupabase.from('quotes').select('id',{count:'exact',head:true}).eq('user_id',ofUser.id);
+ if(qErr)throw qErr;
+ const {count:clientCount,error:cErr}=await ofSupabase.from('clients').select('id',{count:'exact',head:true}).eq('user_id',ofUser.id);
+ if(cErr)throw cErr;
+ if((quoteCount||0)+(clientCount||0)>0)return;
+ const yes=confirm(`Encontrei neste aparelho ${localQuotes.length} orçamento(s) e ${localClients.length} cliente(s) salvos. Deseja importar esses dados para esta conta?`);
+ if(!yes)return;
+ await ofSyncAll();
+ alert('Importação dos dados locais concluída.');
+}
+async function ofLoadCloud(){
+ ofSyncPaused=true;
+ try{
+  const [{data:qs,error:qErr},{data:cs,error:cErr},{data:cloudCfg,error:cfgErr}]=await Promise.all([
+   ofSupabase.from('quotes').select('*').eq('user_id',ofUser.id).order('created_at',{ascending:false}),
+   ofSupabase.from('clients').select('*').eq('user_id',ofUser.id).order('created_at',{ascending:false}),
+   ofSupabase.from('company_settings').select('*').eq('user_id',ofUser.id).maybeSingle()
+  ]);
+  if(qErr)throw qErr;if(cErr)throw cErr;if(cfgErr)throw cfgErr;
+  const quotes=(qs||[]).map(q=>({id:String(q.legacy_id||q.quote_number||q.id),date:q.date_display||new Date(q.created_at).toLocaleDateString('pt-BR'),dateISO:q.date_iso||String(q.created_at||'').slice(0,10),status:q.status||'Pendente',client:q.client||'',phone:q.phone||'',address:q.address||'',validity:q.validity||'10',deadline:q.deadline||'',items:Array.isArray(q.items)?q.items:[],discount:Number(q.discount||0),payment:q.payment||'A combinar',notes:q.notes||'',subtotal:Number(q.subtotal||0),total:Number(q.total||0)}));
+  const cloudClients=(cs||[]).map(c=>({id:String(c.legacy_id||c.id),name:c.name||'',phone:c.phone||'',address:c.address||''}));
+  localStorage.setItem('of_quotes',JSON.stringify(quotes));localStorage.setItem('of_clients',JSON.stringify(cloudClients));
+  localStorage.setItem('of_config',JSON.stringify(cloudCfg?{company:cloudCfg.company||'',companyPhone:cloudCfg.company_phone||'',document:cloudCfg.document||'',companyAddress:cloudCfg.company_address||''}:{}));
+  const maxNum=quotes.reduce((m,q)=>Math.max(m,Number(q.id)||0),0)+1;
+  localStorage.setItem('of_counter',String(Math.max(Number(localStorage.getItem('of_counter')||1),maxNum)));
+  saved=quotes;clients=cloudClients;cfg=cloudCfg?{company:cloudCfg.company||'',companyPhone:cloudCfg.company_phone||'',document:cloudCfg.document||'',companyAddress:cloudCfg.company_address||''}:{};
+  quoteCounter=Number(localStorage.getItem('of_counter')||1);currentId=null;items=[];
+  setNo();renderItems();renderSaved();renderClients();renderDashboard();loadConfig();
+ }finally{ofSyncPaused=false}
+}
+async function ofEnterSession(session){
+ ofUser=session.user;ofTrialExpired=false;
+ try{
+  await ofReadAccess();
+  if(ofTrialExpired)return;
+  await ofImportLocalIfAsked();
+  await ofLoadCloud();
+  of$('accountEmail').textContent=ofUser.email||'Conta conectada';
+  document.body.classList.add('authed');
+ }catch(e){console.error(e);ofAuthMessage(e.message||'Erro ao carregar sua conta.',true);await ofSupabase.auth.signOut();ofUser=null;document.body.classList.remove('authed');}
+}
+of$('authToggle').onclick=()=>{ofSignupMode=!ofSignupMode;of$('authTitle').textContent=ofSignupMode?'Criar sua conta':'Entrar na sua conta';of$('authDescription').textContent=ofSignupMode?'Cadastre seu e-mail e uma senha para iniciar o teste grátis.':'Acesse seus orçamentos e clientes de qualquer aparelho.';of$('authSubmit').textContent=ofSignupMode?'Criar conta':'Entrar';of$('authToggle').textContent=ofSignupMode?'Já tenho conta':'Criar minha conta';of$('authPassword').autocomplete=ofSignupMode?'new-password':'current-password';ofAuthMessage('O período de teste grátis começa no cadastro.');};
+of$('authSubmit').onclick=async()=>{
+ const email=of$('authEmail').value.trim(),password=of$('authPassword').value;
+ if(!email||!password){ofAuthMessage('Informe e-mail e senha.',true);return}
+ if(password.length<6){ofAuthMessage('A senha precisa ter pelo menos 6 caracteres.',true);return}
+ of$('authSubmit').disabled=true;ofAuthMessage('Aguarde...');
+ try{
+  if(ofSignupMode){const {data,error}=await ofSupabase.auth.signUp({email,password});if(error)throw error;if(data.session)await ofEnterSession(data.session);else ofAuthMessage('Cadastro iniciado. Confira seu e-mail para confirmar a conta e depois entre aqui.');}
+  else{const {data,error}=await ofSupabase.auth.signInWithPassword({email,password});if(error)throw error;if(data.session)await ofEnterSession(data.session)}
+ }catch(e){ofAuthMessage(e.message||'Não foi possível entrar.',true)}finally{of$('authSubmit').disabled=false}
+};
+async function ofSignOut(){await ofSupabase.auth.signOut();ofUser=null;ofTrialExpired=false;document.body.classList.remove('authed');of$('accessLock').classList.remove('show');ofAuthMessage('Você saiu da sua conta.')}
+of$('signOut').onclick=ofSignOut;of$('lockSignOut').onclick=ofSignOut;
+ofSupabase.auth.onAuthStateChange((event,session)=>{if(event==='SIGNED_IN'&&session&&!ofUser)ofEnterSession(session);if(event==='SIGNED_OUT'){ofUser=null;document.body.classList.remove('authed')}});
+(async()=>{try{const {data:{session},error}=await ofSupabase.auth.getSession();if(error)throw error;if(session)await ofEnterSession(session)}catch(e){ofAuthMessage(e.message||'Não foi possível iniciar o aplicativo.',true)}})();
+</script>
+
+</body>
