@@ -25,6 +25,7 @@ button{border:0;border-radius:11px;padding:12px 15px;font:inherit;font-weight:70
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.muted{color:var(--muted);font-size:12px}.row{display:flex;justify-content:space-between;gap:12px;align-items:center}
 .item{border-top:1px solid var(--line);padding:12px 0}.item:first-child{border-top:0}
 .total{font-size:24px;font-weight:800;color:var(--blue)}.empty{padding:22px;text-align:center;color:var(--muted)}
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.metric{background:#f6f9fc;border:1px solid var(--line);border-radius:13px;padding:13px}.metric .k{font-size:11px;color:var(--muted);font-weight:700}.metric .v{font-size:19px;font-weight:800;color:var(--blue);margin-top:5px;overflow-wrap:anywhere}.metric .sub{font-size:11px;color:var(--muted);margin-top:3px}@media(max-width:430px){.metrics{grid-template-columns:1fr 1fr}}
 .hidden{display:none!important}.pill{background:#eaf5ef;color:var(--green);font-size:11px;padding:5px 8px;border-radius:20px;font-weight:700}
 footer{text-align:center;color:#8492a4;font-size:11px;padding:10px}
 @media(max-width:430px){.grid{grid-template-columns:1fr}.full{grid-column:auto}}
@@ -38,10 +39,27 @@ footer{text-align:center;color:#8492a4;font-size:11px;padding:10px}
 <main>
  <nav class="tabs no-print">
   <button class="tab active" data-tab="novo">Novo orçamento</button>
+  <button class="tab" data-tab="painel">Painel financeiro</button>
   <button class="tab" data-tab="salvos">Orçamentos salvos</button>
   <button class="tab" data-tab="clientes">Clientes</button>
   <button class="tab" data-tab="config">Minha empresa</button>
  </nav>
+
+ <section id="painel" class="hidden">
+  <div class="card">
+   <div class="row"><h2>Painel financeiro</h2><button class="secondary small" id="refreshDashboard">Atualizar</button></div>
+   <p class="muted">Resumo calculado com base nos orçamentos salvos neste aparelho.</p>
+   <div class="metrics">
+    <div class="metric"><div class="k">ORÇAMENTOS EMITIDOS</div><div class="v" id="dashCount">0</div><div class="sub" id="dashCountSub">Todos os status</div></div>
+    <div class="metric"><div class="k">APROVADOS</div><div class="v" id="dashApprovedCount">0</div><div class="sub">Orçamentos aprovados</div></div>
+    <div class="metric"><div class="k">VALOR APROVADO</div><div class="v" id="dashApprovedValue">R$ 0,00</div><div class="sub">Não significa valor já recebido</div></div>
+    <div class="metric"><div class="k">PENDENTE DE APROVAÇÃO</div><div class="v" id="dashPendingValue">R$ 0,00</div><div class="sub" id="dashPendingCount">0 orçamento(s)</div></div>
+    <div class="metric"><div class="k">VALOR RECUSADO</div><div class="v" id="dashRejectedValue">R$ 0,00</div><div class="sub" id="dashRejectedCount">0 orçamento(s)</div></div>
+    <div class="metric"><div class="k">FATURAMENTO PREVISTO</div><div class="v" id="dashForecast">R$ 0,00</div><div class="sub">Aprovados + pendentes</div></div>
+   </div>
+  </div>
+  <div class="card"><h3>Como interpretar</h3><p class="muted">O valor aprovado representa orçamentos marcados como Aprovado, não necessariamente dinheiro recebido. O faturamento previsto soma os aprovados e os que ainda aguardam resposta. Valores recusados ficam fora dessa previsão.</p></div>
+ </section>
 
  <section id="novo">
   <div class="card">
@@ -128,7 +146,7 @@ footer{text-align:center;color:#8492a4;font-size:11px;padding:10px}
   <div class="card"><h3>Sobre o OrçaFácil</h3><p class="muted">Versão inicial gratuita. Os dados ficam salvos neste aparelho e navegador. Faça cópias dos orçamentos importantes.</p></div>
  </section>
 </main>
-<footer>OrçaFácil • Versão 1.3</footer>
+<footer>OrçaFácil • Versão 1.4</footer>
 <script>
 const $=id=>document.getElementById(id);
 const money=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
@@ -165,7 +183,7 @@ $('clientSelect').onchange=()=>{const c=clients.find(x=>x.id===$('clientSelect')
 $('saveClient').onclick=()=>{if(saveClientData($('newClientName').value,$('newClientPhone').value,$('newClientAddress').value,editingClientId)){clearClientForm();alert('Cliente salvo!')}};
 $('cancelClientEdit').onclick=clearClientForm;
 $('saveClientFromQuote').onclick=()=>{if(saveClientData($('client').value,$('phone').value,$('address').value,null))alert('Cliente salvo no cadastro!')};
-$('save').onclick=()=>{if(!$('client').value.trim()){alert('Informe o nome do cliente.');return}if(!items.length){alert('Adicione pelo menos um item.');return}let q=collect();let idx=saved.findIndex(x=>x.id===q.id);if(idx>=0)saved[idx]=q;else{saved.unshift(q);quoteCounter++;localStorage.setItem('of_counter',quoteCounter)}currentId=q.id;localStorage.setItem('of_quotes',JSON.stringify(saved));localStorage.setItem('of_counter',quoteCounter);setNo();renderSaved();alert('Orçamento salvo neste aparelho!')};
+$('save').onclick=()=>{if(!$('client').value.trim()){alert('Informe o nome do cliente.');return}if(!items.length){alert('Adicione pelo menos um item.');return}let q=collect();let idx=saved.findIndex(x=>x.id===q.id);if(idx>=0)saved[idx]=q;else{saved.unshift(q);quoteCounter++;localStorage.setItem('of_counter',quoteCounter)}currentId=q.id;localStorage.setItem('of_quotes',JSON.stringify(saved));localStorage.setItem('of_counter',quoteCounter);setNo();renderSaved();renderDashboard();alert('Orçamento salvo neste aparelho!')};
 function companyData(){return cfg}
 function printQuote(q){
  const c=companyData();const rows=q.items.map(x=>`<tr><td>${esc(x.desc)}</td><td>${x.qty}</td><td>${money(x.price)}</td><td>${money(x.qty*x.price)}</td></tr>`).join('');
@@ -177,19 +195,35 @@ $('pdf').onclick=()=>{if(!items.length){alert('Adicione itens antes de gerar o o
 $('share').onclick=async()=>{if(!items.length){alert('Adicione itens antes de compartilhar.');return}let q=collect();let msg=`ORÇAMENTO ${q.id} - ${cfg.company||'Serviços elétricos'}\\nCliente: ${q.client}\\n\\n${q.items.map(x=>`${x.desc}: ${x.qty} x ${money(x.price)} = ${money(x.qty*x.price)}`).join('\\n')}\\n\\nTotal: ${money(q.total)}\\nPagamento: ${q.payment}\\nValidade: ${q.validity} dias`;if(navigator.share){try{await navigator.share({title:'Orçamento '+q.id,text:msg})}catch(e){}}else{window.open('https://wa.me/?text='+encodeURIComponent(msg),'_blank')}};
 $('clear').onclick=()=>{if(confirm('Limpar o orçamento atual?')){currentId=null;items=[];['client','phone','address','deadline','notes'].forEach(k=>$(k).value='');$('validity').value=10;$('discount').value=0;$('qty').value=1;setNo();renderItems()}};
 function quoteISO(q){if(q.dateISO)return q.dateISO;let m=String(q.date||'').match(/^(\d{2})\/(\d{2})\/(\d{4})$/);return m?`${m[3]}-${m[2]}-${m[1]}`:''}
+function renderDashboard(){
+ const approved=saved.filter(q=>(q.status||'Pendente')==='Aprovado');
+ const pending=saved.filter(q=>(q.status||'Pendente')==='Pendente');
+ const rejected=saved.filter(q=>(q.status||'Pendente')==='Recusado');
+ const sum=list=>list.reduce((acc,q)=>acc+Number(q.total||0),0);
+ $('dashCount').textContent=saved.length;
+ $('dashCountSub').textContent=saved.length+' orçamento(s) no histórico';
+ $('dashApprovedCount').textContent=approved.length;
+ $('dashApprovedValue').textContent=money(sum(approved));
+ $('dashPendingValue').textContent=money(sum(pending));
+ $('dashPendingCount').textContent=pending.length+' orçamento(s) aguardando resposta';
+ $('dashRejectedValue').textContent=money(sum(rejected));
+ $('dashRejectedCount').textContent=rejected.length+' orçamento(s) recusado(s)';
+ $('dashForecast').textContent=money(sum(approved)+sum(pending));
+}
 function renderSaved(){let box=$('savedList');let term=($('searchQuotes')?.value||'').trim().toLowerCase(),from=$('dateFrom')?.value||'',to=$('dateTo')?.value||'',status=$('filterStatus')?.value||'todos';let list=saved.filter(q=>{let st=q.status||'Pendente',d=quoteISO(q);return (!term||String(q.client||'').toLowerCase().includes(term)||String(q.id).toLowerCase().includes(term))&&(status==='todos'||st===status)&&(!from||(d&&d>=from))&&(!to||(d&&d<=to))});if(!list.length){box.innerHTML='<div class="empty">Nenhum orçamento encontrado com esses filtros.</div>';return}box.innerHTML=list.map(q=>{let st=q.status||'Pendente';return `<div class="item"><div class="row"><div><b>${esc(q.client)}</b><div class="muted">Nº ${esc(q.id)} • ${esc(q.date||'')}</div></div><b>${money(q.total)}</b></div><label>Status do orçamento</label><select onchange="setQuoteStatus('${esc(q.id)}',this.value)"><option ${st==='Pendente'?'selected':''}>Pendente</option><option ${st==='Aprovado'?'selected':''}>Aprovado</option><option ${st==='Recusado'?'selected':''}>Recusado</option></select><div class="actions"><button class="secondary small" onclick="loadQuote('${esc(q.id)}')">Editar</button><button class="secondary small" onclick="duplicateQuote('${esc(q.id)}')">Duplicar</button><button class="secondary small" onclick="pdfSaved('${esc(q.id)}')">Abrir PDF</button><button class="danger small" onclick="deleteQuote('${esc(q.id)}')">Excluir</button></div></div>`}).join('')} 
-window.setQuoteStatus=(id,status)=>{let q=saved.find(x=>x.id===id);if(!q)return;q.status=status;localStorage.setItem('of_quotes',JSON.stringify(saved));renderSaved()};
+window.setQuoteStatus=(id,status)=>{let q=saved.find(x=>x.id===id);if(!q)return;q.status=status;localStorage.setItem('of_quotes',JSON.stringify(saved));renderSaved();renderDashboard()};
 ['searchQuotes','dateFrom','dateTo','filterStatus'].forEach(id=>$(id).addEventListener('input',renderSaved));
 $('clearFilters').onclick=()=>{$('searchQuotes').value='';$('dateFrom').value='';$('dateTo').value='';$('filterStatus').value='todos';renderSaved()};
+$('refreshDashboard').onclick=renderDashboard;
 window.loadQuote=id=>{let q=saved.find(x=>x.id===id);if(q)fill(q)};
 window.duplicateQuote=id=>{let q=saved.find(x=>x.id===id);if(!q)return;let copy={...q,id:nextNo(),date:new Date().toLocaleDateString('pt-BR'),items:q.items.map(x=>({...x}))};fill(copy);alert('Cópia criada. Faça as alterações e toque em Salvar orçamento para guardar como um novo orçamento.')};
 window.pdfSaved=id=>{let q=saved.find(x=>x.id===id);if(q)printQuote(q)};
-window.deleteQuote=id=>{if(confirm('Excluir este orçamento salvo?')){saved=saved.filter(x=>x.id!==id);localStorage.setItem('of_quotes',JSON.stringify(saved));renderSaved()}};
+window.deleteQuote=id=>{if(confirm('Excluir este orçamento salvo?')){saved=saved.filter(x=>x.id!==id);localStorage.setItem('of_quotes',JSON.stringify(saved));renderSaved();renderDashboard()}};
 function showTab(tab){document.querySelectorAll('main section').forEach(s=>s.classList.toggle('hidden',s.id!==tab));document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab))}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 function loadConfig(){['company','companyPhone','document','companyAddress'].forEach(k=>$(k).value=cfg[k]||'')}
 $('saveConfig').onclick=()=>{cfg={company:$('company').value,companyPhone:$('companyPhone').value,document:$('document').value,companyAddress:$('companyAddress').value};localStorage.setItem('of_config',JSON.stringify(cfg));alert('Dados da empresa salvos!')};
-setNo();renderItems();renderSaved();renderClients();loadConfig();
+setNo();renderItems();renderSaved();renderClients();renderDashboard();loadConfig();
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
 </body></html>
