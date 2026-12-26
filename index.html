@@ -39,6 +39,7 @@ footer{text-align:center;color:#8492a4;font-size:11px;padding:10px}
  <nav class="tabs no-print">
   <button class="tab active" data-tab="novo">Novo orçamento</button>
   <button class="tab" data-tab="salvos">Orçamentos salvos</button>
+  <button class="tab" data-tab="clientes">Clientes</button>
   <button class="tab" data-tab="config">Minha empresa</button>
  </nav>
 
@@ -46,6 +47,7 @@ footer{text-align:center;color:#8492a4;font-size:11px;padding:10px}
   <div class="card">
    <div class="row"><h2>Novo orçamento</h2><span class="pill" id="quoteNo">Nº 0001</span></div>
    <div class="grid">
+    <div class="full"><label>Cliente cadastrado (opcional)</label><select id="clientSelect"><option value="">Selecionar cliente salvo...</option></select></div>
     <div class="full"><label>Nome do cliente</label><input id="client" placeholder="Ex.: João da Silva"></div>
     <div class="full"><label>Telefone / WhatsApp</label><input id="phone" placeholder="(51) 99999-9999" inputmode="tel"></div>
     <div class="full"><label>Endereço da obra</label><input id="address" placeholder="Rua, número, bairro e cidade"></div>
@@ -76,6 +78,7 @@ footer{text-align:center;color:#8492a4;font-size:11px;padding:10px}
    <div class="row" style="margin-top:12px"><span><b>Total</b></span><span class="total" id="total">R$ 0,00</span></div>
    <label>Observações</label><textarea id="notes" placeholder="Ex.: Materiais inclusos conforme descrição."></textarea>
    <div class="actions no-print">
+    <button class="secondary" id="saveClientFromQuote">Salvar cliente</button>
     <button class="primary" id="save">Salvar orçamento</button>
     <button class="secondary" id="pdf">Gerar / imprimir PDF</button>
     <button class="secondary" id="share">Compartilhar</button>
@@ -87,6 +90,19 @@ footer{text-align:center;color:#8492a4;font-size:11px;padding:10px}
 
  <section id="salvos" class="hidden">
   <div class="card"><h2>Orçamentos salvos</h2><div id="savedList"><div class="empty">Seus orçamentos salvos aparecerão aqui.</div></div></div>
+ </section>
+
+ <section id="clientes" class="hidden">
+  <div class="card">
+   <h2>Cadastro de clientes</h2>
+   <p class="muted">Cadastre seus clientes para reutilizar os dados nos próximos orçamentos. As informações ficam salvas neste aparelho.</p>
+   <label>Nome do cliente</label><input id="newClientName" placeholder="Nome completo">
+   <label>Telefone / WhatsApp</label><input id="newClientPhone" placeholder="(51) 99999-9999" inputmode="tel">
+   <label>Endereço da obra / cliente</label><input id="newClientAddress" placeholder="Rua, número, bairro e cidade">
+   <div class="actions"><button class="primary" id="saveClient">Salvar cliente</button><button class="secondary" id="cancelClientEdit">Limpar campos</button></div>
+   <input id="editingClientId" type="hidden">
+  </div>
+  <div class="card"><h2>Clientes cadastrados</h2><div id="clientList"><div class="empty">Nenhum cliente cadastrado ainda.</div></div></div>
  </section>
 
  <section id="config" class="hidden">
@@ -102,13 +118,15 @@ footer{text-align:center;color:#8492a4;font-size:11px;padding:10px}
   <div class="card"><h3>Sobre o OrçaFácil</h3><p class="muted">Versão inicial gratuita. Os dados ficam salvos neste aparelho e navegador. Faça cópias dos orçamentos importantes.</p></div>
  </section>
 </main>
-<footer>OrçaFácil • Versão 1.1</footer>
+<footer>OrçaFácil • Versão 1.2</footer>
 <script>
 const $=id=>document.getElementById(id);
 const money=n=>Number(n||0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 let items=[], quoteCounter=Number(localStorage.getItem('of_counter')||1), currentId=null;
 let saved=JSON.parse(localStorage.getItem('of_quotes')||'[]');
 let cfg=JSON.parse(localStorage.getItem('of_config')||'{}');
+let clients=JSON.parse(localStorage.getItem('of_clients')||'[]');
+let editingClientId=null;
 function nextNo(){return String(quoteCounter).padStart(4,'0')}
 function setNo(){ $('quoteNo').textContent='Nº '+(currentId||nextNo()) }
 function subtotal(){return items.reduce((s,x)=>s+x.qty*x.price,0)}
@@ -125,6 +143,18 @@ $('addItem').onclick=()=>{let desc=$('desc').value.trim(),qty=Number($('qty').va
 $('discount').oninput=renderItems;
 function collect(){return {id:currentId||nextNo(),date:new Date().toLocaleDateString('pt-BR'),client:$('client').value,phone:$('phone').value,address:$('address').value,validity:$('validity').value,deadline:$('deadline').value,items:[...items],discount:Number($('discount').value||0),payment:$('payment').value,notes:$('notes').value,subtotal:subtotal(),total:total()}}
 function fill(q){currentId=q.id;['client','phone','address','validity','deadline','discount','payment','notes'].forEach(k=>$(k).value=q[k]??'');items=[...q.items];setNo();renderItems();showTab('novo')}
+function renderClientSelect(){const sel=$('clientSelect');const current=sel.value;sel.innerHTML='<option value="">Selecionar cliente salvo...</option>'+clients.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');if(clients.some(c=>c.id===current))sel.value=current}
+function renderClients(){const box=$('clientList');if(!clients.length){box.innerHTML='<div class="empty">Nenhum cliente cadastrado ainda.</div>'}else{box.innerHTML=clients.map(c=>`<div class="item"><div><b>${esc(c.name)}</b><div class="muted">${esc(c.phone||'Sem telefone')}<br>${esc(c.address||'Sem endereço')}</div></div><div class="actions"><button class="secondary small" onclick="useClient('${esc(c.id)}')">Usar no orçamento</button><button class="secondary small" onclick="editClient('${esc(c.id)}')">Editar</button><button class="danger small" onclick="deleteClient('${esc(c.id)}')">Excluir</button></div></div>`).join('')}renderClientSelect()}
+function persistClients(){localStorage.setItem('of_clients',JSON.stringify(clients));renderClients()}
+function clearClientForm(){editingClientId=null;$('newClientName').value='';$('newClientPhone').value='';$('newClientAddress').value='';$('editingClientId').value=''}
+function saveClientData(name,phone,address,id){name=(name||'').trim();if(!name){alert('Informe o nome do cliente.');return false}let found=clients.find(c=>c.id===id)||clients.find(c=>c.name.toLowerCase()===name.toLowerCase());if(found){found.name=name;found.phone=phone||'';found.address=address||''}else{clients.unshift({id:'c'+Date.now(),name,phone:phone||'',address:address||''})}persistClients();return true}
+window.useClient=id=>{const c=clients.find(x=>x.id===id);if(!c)return;$('client').value=c.name;$('phone').value=c.phone;$('address').value=c.address;showTab('novo')};
+window.editClient=id=>{const c=clients.find(x=>x.id===id);if(!c)return;editingClientId=id;$('newClientName').value=c.name;$('newClientPhone').value=c.phone;$('newClientAddress').value=c.address;$('editingClientId').value=id;showTab('clientes')};
+window.deleteClient=id=>{if(confirm('Excluir este cliente do cadastro? Os orçamentos já salvos não serão apagados.')){clients=clients.filter(c=>c.id!==id);persistClients()}};
+$('clientSelect').onchange=()=>{const c=clients.find(x=>x.id===$('clientSelect').value);if(c){$('client').value=c.name;$('phone').value=c.phone;$('address').value=c.address}};
+$('saveClient').onclick=()=>{if(saveClientData($('newClientName').value,$('newClientPhone').value,$('newClientAddress').value,editingClientId)){clearClientForm();alert('Cliente salvo!')}};
+$('cancelClientEdit').onclick=clearClientForm;
+$('saveClientFromQuote').onclick=()=>{if(saveClientData($('client').value,$('phone').value,$('address').value,null))alert('Cliente salvo no cadastro!')};
 $('save').onclick=()=>{if(!$('client').value.trim()){alert('Informe o nome do cliente.');return}if(!items.length){alert('Adicione pelo menos um item.');return}let q=collect();let idx=saved.findIndex(x=>x.id===q.id);if(idx>=0)saved[idx]=q;else{saved.unshift(q);quoteCounter++;localStorage.setItem('of_counter',quoteCounter)}currentId=q.id;localStorage.setItem('of_quotes',JSON.stringify(saved));localStorage.setItem('of_counter',quoteCounter);setNo();renderSaved();alert('Orçamento salvo neste aparelho!')};
 function companyData(){return cfg}
 function printQuote(q){
@@ -145,7 +175,7 @@ function showTab(tab){document.querySelectorAll('main section').forEach(s=>s.cla
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>showTab(b.dataset.tab));
 function loadConfig(){['company','companyPhone','document','companyAddress'].forEach(k=>$(k).value=cfg[k]||'')}
 $('saveConfig').onclick=()=>{cfg={company:$('company').value,companyPhone:$('companyPhone').value,document:$('document').value,companyAddress:$('companyAddress').value};localStorage.setItem('of_config',JSON.stringify(cfg));alert('Dados da empresa salvos!')};
-setNo();renderItems();renderSaved();loadConfig();
+setNo();renderItems();renderSaved();renderClients();loadConfig();
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
 </body></html>
